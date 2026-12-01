@@ -98,6 +98,7 @@ nav button{padding:12px 2px!important;font-size:14px!important}
   <button class="mi on" data-m="1" onclick="mod(1)">📋 Inventário</button>
   <button class="mi" data-m="2" onclick="mod(2)">🚚 Requisições para coligadas</button>
   <button class="mi" data-m="3" onclick="mod(3)">🛒 Requisições de compra</button>
+  <button class="mi" data-m="6" onclick="mod(6)">🧾 Lançamento de NF</button>
   <button class="mi" data-m="4" onclick="mod(4)">👤 Perfil</button>
   <button class="mi" data-m="5" onclick="mod(5)">⚙️ Configurações</button>
   <div style="flex:1"></div>
@@ -218,6 +219,30 @@ nav button{padding:12px 2px!important;font-size:14px!important}
     <div class="row noprint"><button class="b gr" onclick="$('bimpf').click()">⬆️ Importar CSV</button><button class="b warn" onclick="bClearAll()">🗑️ Limpar lista</button></div>
     <input type="file" id="bimpf" accept=".csv,text/csv,text/plain" class="hide" onchange="bimp(this)">
   </section>
+</main></div>
+<div id="mNF" class="hide"><main>
+  <div class="card"><b>1. Foto da nota / conferência</b>
+    <p class="mut" style="margin:6px 0 0">Fotografe a frente da nota e a folha da conferência (pode enviar mais de uma foto). Os campos são preenchidos sozinhos.</p>
+    <div class="row"><button class="b" onclick="$('nfile').click()">📷 Tirar foto</button><button class="b gr" onclick="$('nfile2').click()">🖼️ Galeria</button></div>
+    <input type="file" id="nfile" accept="image/*" capture="environment" class="hide" onchange="nfPhoto(this)">
+    <input type="file" id="nfile2" accept="image/*" multiple class="hide" onchange="nfPhoto(this)">
+    <div id="nthumbs" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"></div>
+    <div id="nst" style="text-align:center;font-weight:700;color:var(--pri);min-height:22px;margin-top:8px"></div>
+  </div>
+  <div class="card"><b>2. Dados da nota</b>
+    <div class="row"><div><label>Documento (nº da nota)</label><input id="ndoc" inputmode="numeric"></div><div><label>Série</label><input id="nser" inputmode="numeric"></div></div>
+    <label>Data de emissão</label><input type="date" id="ndata">
+    <label>Fornecedor</label><input id="nforn">
+    <label>Endereço</label><input id="nend">
+    <div class="row"><div><label>Cidade</label><input id="ncid"></div><div><label>Telefone</label><input id="ntel" inputmode="tel" oninput="telIn(this)" placeholder="(41) 99999-9999"></div></div>
+    <label>Nº da conferência</label><input id="nconf" inputmode="numeric">
+  </div>
+  <div class="card"><b>3. WhatsApp</b>
+    <label>Número de quem lança a nota (DDD + número)</label><input id="nwpp" inputmode="tel" placeholder="41 99999-9999" oninput="try{localStorage.setItem('wppNF',this.value)}catch(e){}">
+  </div>
+  <div class="row"><button class="b ok" onclick="nfWpp()">💬 Enviar no WhatsApp</button></div>
+  <div class="row"><button class="b" onclick="nfSavePdf()">📄 Gerar PDF</button><button class="b ok" onclick="nfShare()">📤 Compartilhar</button></div>
+  <div class="row"><button class="b gr" onclick="nfNew()">Nova solicitação</button></div>
 </main></div>
 <div id="mProf" class="hide"><main>
   <div class="card"><b>👤 Perfil</b>
@@ -393,7 +418,7 @@ async function stopInv(){if(cam){try{await cam.stop()}catch(e){}try{cam.clear()}
 async function stopReq(){if(rcam){try{await rcam.stop()}catch(e){}try{rcam.clear()}catch(e){}rcam=null;$('rcamBtn').classList.remove('hide')}}
 async function mod(n){
   closeMenu();
-  ['mInv','mReq','mBuy','mProf','mCfg'].forEach((id,i)=>{const e=$(id);if(e)e.classList.toggle('hide',i+1!=n)});
+  ['mInv','mReq','mBuy','mProf','mCfg','mNF'].forEach((id,i)=>{const e=$(id);if(e)e.classList.toggle('hide',i+1!=n)});
   document.querySelectorAll('#menu .mi[data-m]').forEach(b=>b.classList.toggle('on',+b.dataset.m===n));
   $('cnt').style.display=n==1?'':'none';
   try{localStorage.setItem('modulo',n)}catch(e){}
@@ -403,6 +428,7 @@ async function mod(n){
   if(n==2)renderReq();
   if(n==3&&typeof renderB==='function'){fillBuyMeta();renderB()}
   if(n==4)fillProfile();
+  if(n==6)fillNF();
 }
 function openMenu(){$('menu').classList.add('open');$('mback').classList.remove('hide')}
 function closeMenu(){$('menu').classList.remove('open');$('mback').classList.add('hide')}
@@ -884,9 +910,102 @@ function bimp(el){
 function bClearAll(){if(confirm('Apagar TODA a lista de compras? Baixe o CSV antes: depois você pode importá-lo de volta.')){B=[];saveB();renderB();renderBRep()}}
 renderB();
 
+/* ===== Lançamento de NF ===== */
+const NFI=['ndoc','nser','ndata','nforn','nend','ncid','ntel','nconf'];
+let NFP=[],NFT='';
+const dBR=v=>v?v.split('-').reverse().join('/'):'';
+function nfSave(){try{localStorage.setItem('nf',JSON.stringify(NFI.map(i=>$(i).value)))}catch(e){}}
+function fillNF(){
+  try{const v=JSON.parse(localStorage.getItem('nf')||'null');if(v&&!NFI.some(i=>$(i).value))NFI.forEach((i,k)=>$(i).value=v[k]||'')}catch(e){}
+  let w=wpp;try{const x=localStorage.getItem('wppNF');if(x!==null)w=x}catch(e){}
+  $('nwpp').value=w;
+}
+NFI.forEach(i=>$(i).addEventListener('input',nfSave));
+function nfLoad(f){return new Promise((res,rej)=>{
+  const im=new Image(),u=URL.createObjectURL(f);
+  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);res(cv)};
+  im.onerror=rej;im.src=u;
+})}
+function nfThumbs(){$('nthumbs').innerHTML=NFP.map((u,i)=>`<div style="position:relative"><img src="${u}" alt="" style="height:72px;border-radius:8px;border:1px solid var(--bd)"><button onclick="nfRm(${i})" aria-label="Remover foto" style="position:absolute;top:-7px;right:-7px;border:0;border-radius:50%;width:24px;height:24px;background:#d93025;color:#fff">×</button></div>`).join('')}
+function nfRm(i){NFP.splice(i,1);nfThumbs()}
+async function nfPhoto(el){
+  const fs=[...el.files];el.value='';if(!fs.length)return;
+  const st=$('nst');
+  try{
+    if(!wk)wk=await Tesseract.createWorker('por');
+    for(let n=0;n<fs.length;n++){
+      st.textContent='Lendo foto '+(n+1)+' de '+fs.length+'...';
+      const cv=await nfLoad(fs[n]);NFP.push(cv.toDataURL('image/jpeg',.7));nfThumbs();
+      NFT+='\n'+(await wk.recognize(cv)).data.text;
+    }
+    nfParse(NFT);
+    const k=NFI.filter(i=>$(i).value.trim()).length;
+    st.textContent=k+' de 8 campos preenchidos. Confira antes de enviar.';
+  }catch(e){st.textContent='Não consegui ler a foto. Preencha manualmente.'}
+}
+function nfParse(t){
+  const L=t.split('\n').map(s=>s.trim()).filter(Boolean);
+  const set=(id,v)=>{if(v&&!$(id).value.trim())$(id).value=v},m=re=>{const r=t.match(re);return r?r[1].trim():''};
+  const DT=/(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/;
+  let d=m(/(?:documento|nf-?e?|nota\s*fiscal)[^\d\n]{0,25}(\d[\d.]{2,12})/i)||m(/\bN[ºo°]\.?\s*[:\-]?\s*(\d[\d.]{2,12})/i);
+  set('ndoc',d.replace(/\./g,'').replace(/^0+(?=\d)/,''));
+  set('nser',m(/s[eé]rie\s*[:.\-]?\s*(\d{1,3})/i));
+  const dl=L.find(l=>/emiss/i.test(l)&&DT.test(l))||L.find(l=>DT.test(l)),x=dl&&dl.match(DT);
+  if(x&&+x[2]<=12&&+x[1]<=31)set('ndata',x[3]+'-'+x[2]+'-'+x[1]);
+  let fo=m(/(?:recebemos de|raz[aã]o social|emitente|fornecedor)\s*[:\-]?\s*([^\n]{6,80})/i);
+  if(!fo)fo=L.find(l=>/\b(ltda|s\.?\s?\/?a\.?|eireli|epp)\b/i.test(l)&&(l.match(/[A-Za-zÀ-ú]/g)||[]).length>=8)||'';
+  set('nforn',fo.replace(/\s+(CNPJ|CPF|OS PRODUTOS).*$/i,'').trim());
+  set('nend',m(/endere[cç]o\s*[:\-]?\s*([^\n]{6,80})/i)||L.find(l=>/^(rua|r\.|av\.?|avenida|rod\.?|rodovia|estrada|travessa|alameda)\b/i.test(l))||'');
+  set('ncid',m(/(?:munic[ií]pio|cidade)\s*[:\-]?\s*([A-Za-zÀ-ú' ]{3,40})/i)||m(/([A-Za-zÀ-ú' ]{3,30})\s*[-\/]\s*(?:AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)\b/));
+  const tel=m(/(?:fone|tel)[^\d\n]{0,12}(\(?\d{2}\)?[\s.\-]?\d{4,5}[\s.\-]?\d{4})/i).replace(/\D/g,'').slice(-11);
+  if(tel.length>=10){set('ntel',tel);telIn($('ntel'))}
+  set('nconf',m(/confer[eê]ncia\s*(?:n[ºo°.]*)?\s*[:\-]?\s*(\d{3,})/i));
+  nfSave();
+}
+function nfValid(){
+  for(const [i,n] of [['ndoc','o Documento'],['nser','a Série'],['ndata','a Data de emissão'],['nforn','o Fornecedor'],['nconf','o Nº da conferência']])
+    if(!$(i).value.trim())return alert('Informe '+n+'.'),$(i).focus(),false;
+  return true;
+}
+function nfPdf(){
+  if(!window.jspdf){alert('Não foi possível carregar o gerador de PDF. Verifique a internet.');return null}
+  if(!nfValid())return null;
+  const d=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),M=14,RE=196,g=i=>$(i).value.trim();let y=18;
+  try{d.addImage(LOGO,'PNG',RE-32,9,32,15.36)}catch(e){}
+  d.setFont('helvetica','bold');d.setFontSize(15);d.text('SOLICITAÇÃO DE LANÇAMENTO DE NF',M,y);
+  d.setFontSize(10);d.setFont('helvetica','normal');y+=6;d.text('Conferência cega - dados da nota fiscal',M,y);y+=4;d.line(M,y,RE,y);y+=8;
+  [['Data/hora',new Date().toLocaleString('pt-BR')],['Solicitante',curUser()||'-'],['Documento (NF)',g('ndoc')],['Série',g('nser')],['Data de emissão',dBR(g('ndata'))],['Fornecedor',g('nforn')],['Endereço',g('nend')],['Cidade',g('ncid')],['Telefone',g('ntel')],['Nº da conferência',g('nconf')]].forEach(([k,v])=>{
+    d.setFont('helvetica','bold');d.text(k+':',M,y);d.setFont('helvetica','normal');
+    const ln=d.splitTextToSize(lat(v||'-'),RE-M-46);d.text(ln,M+46,y);y+=Math.max(7,ln.length*5+2);
+  });
+  NFP.forEach(u=>{d.addPage();try{const p=d.getImageProperties(u),r=p.height/p.width;let w=RE-M,h=w*r;if(h>265){h=265;w=h/r}d.addImage(u,'JPEG',M,15,w,h)}catch(e){}});
+  return {d,name:'lancamento-nf-'+g('ndoc')+'.pdf'};
+}
+function nfSavePdf(){const r=nfPdf();if(r)r.d.save(r.name)}
+function nfShare(){
+  const r=nfPdf();if(!r)return;
+  const f=new File([r.d.output('blob')],r.name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Lançamento NF '+$('ndoc').value}).catch(()=>{});
+  else r.d.save(r.name);
+}
+function nfWpp(){
+  let n=$('nwpp').value.replace(/\D/g,'');
+  if(n.length===10||n.length===11)n='55'+n;
+  if(n.length<12||n.length>13){alert('Informe o número do WhatsApp com DDD (ex.: 41 99999-9999).');$('nwpp').focus();return}
+  const r=nfPdf();if(!r)return;
+  const g=i=>$(i).value.trim();
+  const msg='*SOLICITAÇÃO DE LANÇAMENTO DE NF*\nDocumento: '+g('ndoc')+'\nSérie: '+g('nser')+'\nEmissão: '+dBR(g('ndata'))+'\nFornecedor: '+g('nforn')+(g('nend')?'\nEndereço: '+g('nend'):'')+(g('ncid')?'\nCidade: '+g('ncid'):'')+(g('ntel')?'\nTelefone: '+g('ntel'):'')+'\nConferência nº: '+g('nconf')+'\nSolicitante: '+(curUser()||'-')+'\nPDF em anexo.';
+  r.d.save(r.name);
+  const url='https://wa.me/'+n+'?text='+encodeURIComponent(msg);
+  if(!window.open(url,'_blank'))location.href=url;
+}
+function nfNew(){
+  if(!confirm('Começar uma nova solicitação? Os dados e fotos atuais serão apagados.'))return;
+  NFI.forEach(i=>$(i).value='');NFP=[];NFT='';nfThumbs();$('nst').textContent='';nfSave();
+}
 persist();restoreDraft();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-try{const mm=localStorage.getItem('modulo');if(mm==='2'||mm==='3')mod(+mm)}catch(e){}
+try{const mm=localStorage.getItem('modulo');if(mm==='2'||mm==='3'||mm==='6')mod(+mm)}catch(e){}
 try{$('mnLogo').src=document.querySelector('header img').src}catch(e){}
 initAuth();
 </script>
