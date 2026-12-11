@@ -243,6 +243,10 @@ nav button{padding:12px 2px!important;font-size:14px!important}
   </div>
   <div id="nlist"></div>
   <div class="card"><b>2. Enviar relatório</b>
+    <label>Filtrar número por</label><select id="nftipo"><option value="l">Nº na lista (#)</option><option value="n">Nº da nota fiscal</option></select>
+    <div class="row"><div><label>Número: de</label><input id="nfn1" inputmode="numeric"></div><div><label>até</label><input id="nfn2" inputmode="numeric"></div></div>
+    <div class="row"><div><label>Data de emissão: de</label><input type="date" id="nfd1"></div><div><label>até</label><input type="date" id="nfd2"></div></div>
+    <div class="row" style="margin-top:8px"><button class="opt" onclick="['nfn1','nfn2','nfd1','nfd2'].forEach(i=>$(i).value='')">Limpar filtros</button></div>
     <label>WhatsApp de quem lança as notas (DDD + número)</label><input id="nwpp" inputmode="tel" placeholder="41 99999-9999" oninput="try{localStorage.setItem('wppNF',this.value)}catch(e){}">
     <label class="chk"><input type="checkbox" id="nfoto" checked> Anexar as fotos no PDF</label>
   </div>
@@ -980,9 +984,19 @@ function nfSet(i,k,v){
 }
 function nfDel(i){if(confirm('Remover esta nota da lista?')){NFL.splice(i,1);nfSave();renderNF()}}
 function nfClear(){if(confirm('Apagar TODAS as notas da lista?')){NFL=[];nfSave();renderNF();$('nst').textContent=''}}
+function nfSel(){
+  const v=i=>$(i).value.replace(/\D/g,''),n1=v('nfn1'),n2=v('nfn2'),d1=$('nfd1').value,d2=$('nfd2').value,porNF=$('nftipo').value=='n';
+  return NFL.map((r,i)=>({r,i})).filter(({r,i})=>{
+    if(n1||n2){const t=porNF?String(r.doc||'').replace(/\D/g,''):String(i+1);if(!t)return false;const n=Number(t);if(n1&&n<Number(n1))return false;if(n2&&n>Number(n2))return false}
+    if(d1||d2){let k=String(r.data||'');const m=k.match(/^(\d{2})\/(\d{2})\/(\d{4})/);if(m)k=m[3]+'-'+m[2]+'-'+m[1];if(!k||(d1&&k<d1)||(d2&&k>d2))return false}
+    return true;
+  });
+}
 function nfCheck(){
   if(!NFL.length)return alert('Adicione pelo menos uma nota.'),false;
-  const inc=NFL.filter(r=>nfMiss(r).length).length;
+  const S=nfSel();
+  if(!S.length)return alert('Nenhuma nota com esse filtro.'),false;
+  const inc=S.filter(x=>nfMiss(x.r).length).length;
   return !inc||confirm(inc+' nota(s) com campos obrigatórios faltando (documento, série, emissão, fornecedor ou conferência). Continuar mesmo assim?');
 }
 function nfPdf(){
@@ -992,19 +1006,19 @@ function nfPdf(){
   try{d.addImage(LOGO,'PNG',RE-30,8,30,14.4)}catch(e){}
   d.setFont('helvetica','bold');d.setFontSize(15);d.text('NOTAS FISCAIS PARA LANÇAMENTO',M,y);
   d.setFontSize(10);d.setFont('helvetica','normal');y+=6;
-  d.text('Gerado em: '+new Date().toLocaleString('pt-BR')+'   |   Solicitante: '+lat(curUser()||'-')+'   |   Total de notas: '+NFL.length,M,y);
+  d.text('Gerado em: '+new Date().toLocaleString('pt-BR')+'   |   Solicitante: '+lat(curUser()||'-')+'   |   Total de notas: '+nfSel().length,M,y);
   y+=4;d.line(M,y,RE,y);y+=8;
   const C=[['#',8],['NF',22],['Série',12],['Emissão',22],['Fornecedor',55],['Endereço',62],['Cidade',34],['Telefone',30],['Conferência',22]];
   const head=()=>{d.setFillColor(225,230,236);d.rect(M,y-4.5,RE-M,7,'F');d.setFont('helvetica','bold');d.setFontSize(8.5);let x=M+1;C.forEach(([n,w])=>{d.text(n,x,y);x+=w});y+=7;d.setFont('helvetica','normal')};
   head();
-  NFL.forEach((r,i)=>{
+  nfSel().forEach(({r,i})=>{
     const v=[i+1,r.doc,r.ser,dBR(r.data),r.forn,r.end,r.cid,r.tel,r.conf].map((t,k)=>d.splitTextToSize(lat(t||'-'),C[k][1]-2));
     const h=Math.max(...v.map(l=>l.length))*3.8+2.5;
     if(y+h>200){d.addPage('a4','l');y=15;head()}
     let x=M+1;v.forEach((l,k)=>{d.text(l,x,y);x+=C[k][1]});
     y+=h-1;d.setDrawColor(210);d.line(M,y-2.5,RE,y-2.5);d.setDrawColor(0);
   });
-  if($('nfoto').checked)NFL.forEach((r,i)=>{if(!r.foto)return;d.addPage('a4','p');
+  if($('nfoto').checked)nfSel().forEach(({r,i})=>{if(!r.foto)return;d.addPage('a4','p');
     d.setFont('helvetica','bold');d.setFontSize(11);d.text(lat('Nota #'+(i+1)+' - NF '+(r.doc||'?')+(r.ser?' / Série '+r.ser:'')+' - '+(r.forn||'')),14,14);
     try{const p=d.getImageProperties(r.foto),q=p.height/p.width;let w=182,h=w*q;if(h>262){h=262;w=h/q}d.addImage(r.foto,'JPEG',14,20,w,h)}catch(e){}
   });
@@ -1024,18 +1038,19 @@ function nfWpp(){
   if(n.length===10||n.length===11)n='55'+n;
   if(n.length<12||n.length>13){alert('Informe o número do WhatsApp com DDD (ex.: 41 99999-9999).');$('nwpp').focus();return}
   const r=nfPdf();if(!r)return;
-  const head='*NOTAS PARA LANÇAMENTO* ('+NFL.length+')\nSolicitante: '+(curUser()||'-')+'\n';
-  const it=NFL.map((x,i)=>(i+1)+') NF '+(x.doc||'?')+(x.ser?'/'+x.ser:'')+' - '+dBR(x.data)+' - '+(x.forn||'?')+' - Conf. '+(x.conf||'?')).join('\n');
+  const head='*NOTAS PARA LANÇAMENTO* ('+nfSel().length+')\nSolicitante: '+(curUser()||'-')+'\n';
+  const it=nfSel().map(({r:x,i})=>(i+1)+') NF '+(x.doc||'?')+(x.ser?'/'+x.ser:'')+' - '+dBR(x.data)+' - '+(x.forn||'?')+' - Conf. '+(x.conf||'?')).join('\n');
   let msg=head+'\n'+it+'\n\nPDF em anexo.';
-  if(encodeURIComponent(msg).length>1800)msg=head+'\n'+NFL.length+' notas. Detalhes no PDF em anexo.';
+  if(encodeURIComponent(msg).length>1800)msg=head+'\n'+nfSel().length+' notas. Detalhes no PDF em anexo.';
   r.d.save(r.name);
   const url='https://wa.me/'+n+'?text='+encodeURIComponent(msg);
   if(!window.open(url,'_blank'))location.href=url;
 }
 function nfCsv(){
-  if(!NFL.length)return alert('Adicione pelo menos uma nota.');
+  const S=nfSel();
+  if(!S.length)return alert('Nenhuma nota para esse relatório.');
   const q=s=>'"'+String(s||'').replace(/"/g,'""')+'"';
-  const t='\ufeff'+['Documento;Série;Data de emissão;Fornecedor;Endereço;Cidade;Telefone;Nº da conferência',...NFL.map(r=>[q(r.doc),q(r.ser),dBR(r.data),q(r.forn),q(r.end),q(r.cid),q(r.tel),q(r.conf)].join(';'))].join('\n');
+  const t='\ufeff'+['Documento;Série;Data de emissão;Fornecedor;Endereço;Cidade;Telefone;Nº da conferência',...S.map(({r})=>[q(r.doc),q(r.ser),dBR(r.data),q(r.forn),q(r.end),q(r.cid),q(r.tel),q(r.conf)].join(';'))].join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='notas-lancamento.csv';a.click();
 }
 renderNF();
