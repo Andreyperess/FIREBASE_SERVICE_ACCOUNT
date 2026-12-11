@@ -154,7 +154,11 @@ nav button{padding:12px 2px!important;font-size:14px!important}
     <input type="file" id="vfile" accept=".xml,.xlsx,.xls,.csv,.txt,text/xml,text/csv" class="hide" onchange="vimp(this)">
     <p class="mut" style="margin:8px 0 0;font-size:13px">Usa as colunas SALDO EM ESTOQUE e VALOR EM ESTOQUE. Importar de novo substitui a planilha anterior.</p>
   </div>
-  <div class="card noprint"><label style="margin-top:0">Mostrar</label><select id="cfil" onchange="renderCmp()"><option value="d">Só com diferença</option><option value="b">Só baixas</option><option value="e">Só entradas</option><option value="t">Todos</option></select></div>
+  <div class="card noprint"><b>Filtrar relatório</b>
+    <div class="row"><div><label>Item nº: de</label><input id="cn1" inputmode="numeric" oninput="renderCmp()"></div><div><label>até</label><input id="cn2" inputmode="numeric" oninput="renderCmp()"></div></div>
+    <div class="row"><div><label>Dia: de</label><input type="date" id="cd1" onchange="renderCmp()"></div><div><label>até</label><input type="date" id="cd2" onchange="renderCmp()"></div></div>
+    <div class="row" style="margin-top:8px"><button class="opt" onclick="$('cd1').value=$('cd2').value=dkey(new Date());renderCmp()">Só hoje</button><button class="opt" onclick="['cn1','cn2','cd1','cd2'].forEach(i=>$(i).value='');renderCmp()">Limpar filtros</button></div>
+    <label>Mostrar</label><select id="cfil" onchange="renderCmp()"><option value="d">Só com diferença</option><option value="b">Só baixas</option><option value="e">Só entradas</option><option value="t">Todos</option></select></div>
   <div class="card" id="cmp"></div>
   <div class="row noprint"><button class="b" onclick="print()">Imprimir / PDF</button><button class="b ok" onclick="ccsv()">Baixar CSV</button></div>
 </section>
@@ -1118,7 +1122,10 @@ async function vimp(el){
 function vClear(){if(VIR&&confirm('Remover a planilha importada?')){VIR=null;try{localStorage.removeItem('virtual')}catch(e){}renderCmp()}}
 function cmpData(){
   const rows=[],miss=[];let dir=0;
-  data.forEach(d=>{
+  const n1=Number($('cn1').value.replace(/\D/g,'')),n2=Number($('cn2').value.replace(/\D/g,'')),d1=$('cd1').value,d2=$('cd2').value;
+  data.forEach((d,ix)=>{
+    if((n1&&ix+1<n1)||(n2&&ix+1>n2))return;
+    if(d1||d2){const t=pDate(d.hora);if(!t)return;const k=dkey(t);if((d1&&k<d1)||(d2&&k>d2))return}
     if(d.tipo!=='E'){dir++;return}
     const fis=num(d.qtd);if(isNaN(fis))return;
     const v=VIR&&VIR.items[d.code];if(!v){miss.push(d);return}
@@ -1139,9 +1146,9 @@ function renderCmp(){
   const {rows,miss,dir}=cmpData(),L=cmpRows(),B=rows.filter(r=>r.df<0),E=rows.filter(r=>r.df>0);
   const sum=a=>a.reduce((t,r)=>t+(r.tot||0),0),sb=sum(B),se=sum(E),noU=rows.filter(r=>r.df!=0&&r.tot==null).length;
   const box=(t,n,v,c)=>`<div style="flex:1;min-width:100px;border:1px solid var(--bd);border-radius:10px;padding:10px;text-align:center"><small class="mut">${t}</small><div style="font-weight:800;font-size:17px;color:${c}">${fm(v)}</div><small class="mut">${n} item(ns)</small></div>`;
-  const th='<tr><th>Código</th><th>Produto</th><th>Físico</th><th>Virtual</th><th>Dif.</th><th>Valor unit.</th><th>Ação</th></tr>';
-  const row=r=>`<tr><td>${esc(r.d.code)}</td><td>${esc(r.d.name||(BASE[r.d.code]||[])[0]||'')}</td><td>${fq(r.fis)}</td><td>${fq(r.sal)}</td><td style="font-weight:800;color:${r.df<0?'var(--warn)':r.df>0?'var(--ok)':'inherit'}">${r.df>0?'+':''}${fq(r.df)}</td><td>${fm(r.un)}</td><td><b>${r.df<0?'🔻 ':r.df>0?'🔺 ':''}${cmpAct(r)}</b>${r.df!=0&&r.tot==null?'<br><small>sem valor unitário (saldo zero)</small>':''}</td></tr>`;
-  $('cmp').innerHTML=`<h2 style="margin-top:0">Comparativo: contagem x estoque virtual</h2><p>Gerado em: ${new Date().toLocaleString('pt-BR')}<br>Planilha: ${esc(VIR.file)} (${esc(VIR.ts)})<br>Itens comparados: <b>${rows.length}</b> · com diferença: <b>${B.length+E.length}</b></p>
+  const th='<tr><th>#</th><th>Código</th><th>Produto</th><th>Físico</th><th>Virtual</th><th>Dif.</th><th>Valor unit.</th><th>Ação</th></tr>';
+  const row=r=>`<tr><td>${data.indexOf(r.d)+1}</td><td>${esc(r.d.code)}</td><td>${esc(r.d.name||(BASE[r.d.code]||[])[0]||'')}</td><td>${fq(r.fis)}</td><td>${fq(r.sal)}</td><td style="font-weight:800;color:${r.df<0?'var(--warn)':r.df>0?'var(--ok)':'inherit'}">${r.df>0?'+':''}${fq(r.df)}</td><td>${fm(r.un)}</td><td><b>${r.df<0?'🔻 ':r.df>0?'🔺 ':''}${cmpAct(r)}</b>${r.df!=0&&r.tot==null?'<br><small>sem valor unitário (saldo zero)</small>':''}</td></tr>`;
+  $('cmp').innerHTML=`<h2 style="margin-top:0">Comparativo: contagem x estoque virtual</h2><p>Gerado em: ${new Date().toLocaleString('pt-BR')}<br>Planilha: ${esc(VIR.file)} (${esc(VIR.ts)})<br>${['cn1','cn2','cd1','cd2'].some(i=>$(i).value)?'Filtro: '+[$('cn1').value||$('cn2').value?'Itens nº '+($('cn1').value||'1')+' a '+($('cn2').value||data.length):'',$('cd1').value||$('cd2').value?'Dia '+($('cd1').value.split('-').reverse().join('/')||'início')+' a '+($('cd2').value.split('-').reverse().join('/')||'hoje'):''].filter(Boolean).join(' | ')+'<br>':''}Itens comparados: <b>${rows.length}</b> · com diferença: <b>${B.length+E.length}</b></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${box('🔻 Baixas',B.length,sb,'var(--warn)')}${box('🔺 Entradas',E.length,se,'var(--ok)')}${box('Líquido',B.length+E.length,se-sb,'inherit')}</div>`
   +(L.length?`<div class="wrap"><table>${th}${L.map(row).join('')}</table></div>`:'<p>Nenhum item neste filtro.</p>')
   +(noU?`<p class="mut">⚠️ ${noU} item(ns) sem valor unitário porque o saldo virtual é zero.</p>`:'')
@@ -1151,7 +1158,7 @@ function renderCmp(){
 function ccsv(){
   if(!VIR)return alert('Importe a planilha primeiro.');
   const q=s=>'"'+String(s||'').replace(/"/g,'""')+'"',n=x=>x==null?'':String(Math.round(x*100)/100).replace('.',','),L=cmpRows();
-  const t='\ufeff'+['Código;Produto;Físico;Virtual;Diferença;Tipo;Quantidade;Valor unitário;Valor total',...L.map(r=>[q(r.d.code),q(r.d.name||(BASE[r.d.code]||[])[0]),n(r.fis),n(r.sal),n(r.df),r.df<0?'Baixa':r.df>0?'Entrada':'Sem diferença',n(Math.abs(r.df)),n(r.un),n(r.tot)].join(';'))].join('\n');
+  const t='\ufeff'+['Nº;Código;Produto;Físico;Virtual;Diferença;Tipo;Quantidade;Valor unitário;Valor total',...L.map(r=>[data.indexOf(r.d)+1,q(r.d.code),q(r.d.name||(BASE[r.d.code]||[])[0]),n(r.fis),n(r.sal),n(r.df),r.df<0?'Baixa':r.df>0?'Entrada':'Sem diferença',n(Math.abs(r.df)),n(r.un),n(r.tot)].join(';'))].join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='comparativo-estoque.csv';a.click();
 }
 persist();restoreDraft();
