@@ -1,0 +1,199 @@
+/* ============================================================
+   ESTILO — visual do app (único arquivo de aparência)
+   Tema: etiquetas de prateleira, placa de rua verde e fita amarela de piso.
+   Para trocar uma cor do app inteiro, mude as variáveis em :root (e no bloco escuro).
+   ============================================================ */
+
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-style:normal;font-display:swap;src:url(../fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:normal;font-display:swap;src:url(../fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+
+/* ---------- 1. Cores e medidas ---------- */
+:root{
+  --ink:#141a20;      /* faixa preta das etiquetas */
+  --yel:#ffc400;      /* fita amarela do piso */
+  --grn:#1f7a3a;      /* placa verde das ruas */
+  --red:#d92b27;      /* urgente / erro */
+  --bg:#e8ebee;       /* concreto */
+  --card:#ffffff;     /* etiqueta branca */
+  --tx:#141a20;
+  --mut:#55616d;
+  --bd:#c5ccd3;
+  --pri:#1d5fa8;      /* azul das caixas: links e textos de status */
+  --ok:#1f7a3a;
+  --warn:#c2410c;     /* laranja da estante */
+  --band:#141a20;     /* faixa de título dos blocos */
+  --band-tx:#ffffff;
+  --b-pri:#141a20;--b-pri-tx:#ffffff;   /* botão principal */
+  --b-ok:#1f7a3a;--b-warn:#c2410c;--b-gr:#5b6772;
+  --f-disp:"Barlow Condensed","Bahnschrift","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --hh:62px;          /* altura do cabeçalho */
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0f1418;--card:#1a2129;--tx:#e9eef2;--mut:#9aa7b3;--bd:#2d3842;
+  --pri:#6db3ff;--ok:#4cc27a;--warn:#ff9a62;
+  --band:#0a0e12;
+  --b-pri:#ffc400;--b-pri-tx:#141a20;--b-ok:#23824a;--b-gr:#3a4650;
+}}
+
+/* ---------- 2. Base ---------- */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--f-body);font-size:16px;line-height:1.4;background:var(--bg);color:var(--tx);min-height:100vh}
+h1,h2,h3{font-family:var(--f-disp);font-weight:700;letter-spacing:.2px;line-height:1.1}
+h2{font-size:26px}h3{font-size:20px}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+.hide{display:none}
+.mut{color:var(--mut);font-size:13px}
+b,strong{font-weight:700}
+main{padding:14px 12px 32px;max-width:760px;margin:auto}
+:focus-visible{outline:3px solid var(--tx);outline-offset:2px;box-shadow:0 0 0 6px rgba(255,196,0,.75)}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+/* ---------- 3. Cabeçalho com a fita amarela ---------- */
+header{position:sticky;top:0;z-index:60;min-height:var(--hh);padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  background:var(--ink);color:#fff;border-bottom:5px solid var(--yel)}
+header h1{font-size:25px;margin:0;font-weight:700;white-space:nowrap}
+header img{height:38px;width:auto;background:#fff;border-radius:6px;padding:3px 5px;display:block}
+#hamb{background:none;border:0;color:#fff;font-size:30px;line-height:1;padding:4px 6px;margin-left:-6px;border-radius:8px}
+#hamb:active{background:rgba(255,255,255,.14)}
+#cnt{font-family:var(--f-disp);font-weight:700;font-size:16px;background:var(--yel);color:var(--ink);padding:3px 11px;border-radius:5px}
+#sync{font-size:17px}
+
+/* ---------- 4. Menu lateral ---------- */
+#mback{position:fixed;inset:0;background:rgba(8,12,16,.62);z-index:900}
+#menu{position:fixed;top:0;left:0;bottom:0;width:300px;max-width:86%;z-index:950;display:flex;flex-direction:column;
+  background:var(--card);transform:translateX(-103%);visibility:hidden;transition:transform .22s ease-out,visibility 0s .22s;overflow-y:auto}
+#menu.open{transform:none;visibility:visible;transition-delay:0s;box-shadow:6px 0 28px rgba(0,0,0,.35)}
+#menu .mh{background:var(--ink);color:#fff;padding:18px 16px 16px;padding-top:max(18px,env(safe-area-inset-top));border-bottom:5px solid var(--yel)}
+#menu .mh img{height:40px!important;border-radius:6px}
+#menu .mh button{font-size:26px!important;padding:2px 8px;border-radius:8px}
+#mnName{font-family:var(--f-disp);font-size:24px!important;font-weight:700;margin-top:12px!important}
+#mnMail{opacity:.8;word-break:break-all}
+#menu .mi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:15px 18px;border:0;border-bottom:1px solid var(--bd);
+  background:none;color:var(--tx);font-family:var(--f-disp);font-size:21px;font-weight:600;position:relative}
+#menu .mi.hide{display:none}
+#menu .mi:active{background:var(--bg)}
+#menu .mi.on{background:var(--bg);font-weight:700}
+#menu .mi.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:var(--yel)}
+
+/* ---------- 5. Abas internas (Ler, Lista, Relatório...) ---------- */
+nav{position:sticky;top:var(--hh);z-index:40;display:flex;overflow-x:auto;scrollbar-width:none;background:var(--card);border-bottom:1px solid var(--bd)}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:1 0 auto;min-height:46px;padding:0 11px;border:0;background:none;color:var(--mut);
+  font-family:var(--f-disp);font-size:18px;font-weight:600;white-space:nowrap;box-shadow:inset 0 -4px 0 transparent}
+nav button.on{color:var(--tx);font-weight:700;box-shadow:inset 0 -5px 0 var(--yel)}
+
+/* ---------- 6. Blocos = etiquetas com faixa preta ---------- */
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:14px;overflow:hidden}
+.card>b:first-child{display:block;margin:-14px -14px 14px;padding:9px 14px;background:var(--band);color:var(--band-tx);
+  font-family:var(--f-disp);font-size:19px;font-weight:700;letter-spacing:.3px}
+.card>b:first-child+*{margin-top:0}
+.card h2{margin:0 0 8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--bd)}
+.item:last-child{border-bottom:0}
+.item small{color:var(--mut)}
+.tag{display:inline-block;font-family:var(--f-disp);font-size:14px;font-weight:700;letter-spacing:.3px;padding:2px 9px;border-radius:4px;color:#fff;margin-top:3px}
+.tag.e{background:var(--pri)}.tag.d{background:var(--warn)}.tag.u{background:var(--red)}
+@media(prefers-color-scheme:dark){.tag.e,.tag.d{color:#0a0e12}}
+
+/* ---------- 7. Botões ---------- */
+button.b{display:block;width:100%;min-height:50px;padding:10px 14px;border:0;border-radius:8px;
+  background:var(--b-pri);color:var(--b-pri-tx);font-family:var(--f-disp);font-size:21px;font-weight:700;letter-spacing:.3px;
+  transition:transform .08s,filter .12s}
+button.b:active{transform:scale(.98);filter:brightness(.92)}
+button.b.ok{background:var(--b-ok);color:#fff}
+button.b.warn{background:var(--b-warn);color:#fff}
+button.b.gr{background:var(--b-gr);color:#fff}
+button.b:disabled{opacity:.5}
+.row{display:flex;gap:8px;margin-top:10px;align-items:stretch}.row>*{flex:1;min-width:0}
+.opt{min-height:48px;padding:6px 8px;border:2px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);
+  font-family:var(--f-disp);font-size:20px;font-weight:600}
+.opt:active{background:var(--bg)}
+.opt.sel{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700;box-shadow:inset 0 -5px 0 var(--yel)}
+@media(prefers-color-scheme:dark){.opt.sel{background:var(--yel);border-color:var(--yel);color:var(--ink);box-shadow:none}}
+
+/* ---------- 8. Campos ---------- */
+label{display:block;margin:12px 0 5px;font-size:13px;font-weight:600;color:var(--mut)}
+input,select{width:100%;min-height:48px;padding:10px 12px;font-size:16px;border:1.5px solid #9ba6b0;border-radius:6px;background:var(--card);color:var(--tx)}
+@media(prefers-color-scheme:dark){input,select{border-color:#46535f;background:#10161b}}
+input::placeholder{color:#8a96a1}
+input:focus,select:focus{outline:none;border-color:var(--tx);box-shadow:0 0 0 4px rgba(255,196,0,.7)}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--ink)}
+.chk{display:flex!important;gap:10px;align-items:center;color:var(--tx)!important;font-size:15px!important;font-weight:500!important;margin:14px 0 0!important}
+.chk input{width:22px;flex:none}
+
+/* ---------- 9. Câmera ---------- */
+#reader,#rreader,#breader{border-radius:8px;overflow:hidden;background:#000;outline:3px solid var(--ink)}
+#reader{min-height:210px}
+
+/* ---------- 10. Tabelas e relatórios ---------- */
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;text-align:left;border:0;border-bottom:1px solid var(--bd)}
+th{background:var(--band);color:var(--band-tx);font-family:var(--f-disp);font-size:16px;font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even) td,table tr:nth-child(even) td{background:rgba(120,135,150,.09)}
+
+/* ---------- 11. Destaque (compras e NF) = placa de rua verde ---------- */
+.hero{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;
+  padding:20px 22px;border-radius:10px;background:var(--grn);color:#fff}
+.hero::before{content:"";position:absolute;inset:6px;border:2px solid rgba(255,255,255,.92);border-radius:6px;pointer-events:none}
+.hero>*{position:relative}
+.hero small{opacity:.92;font-size:14px}
+.hero h2{margin:2px 0 4px;font-size:34px}
+.chip{display:inline-block;margin:2px 4px 2px 0;padding:2px 10px;border-radius:4px;background:#fff;color:var(--grn);font-family:var(--f-disp);font-size:16px;font-weight:700}
+.chip.warn{background:var(--yel);color:var(--ink)}
+
+/* ---------- 12. Números do Gráficos ---------- */
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.kp div{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:10px 12px}
+.kp b{display:block;margin-top:2px;font-family:var(--f-disp);font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.kp small{color:var(--mut);font-size:12.5px}
+
+/* ---------- 13. Compras: itens, contador de quantidade ---------- */
+.bi{display:flex;gap:10px;align-items:center;padding:10px;margin-bottom:8px;background:var(--card);border:1px solid var(--bd);border-radius:8px}
+.bi.urg{background:rgba(217,43,39,.08);border-color:var(--red)}
+.bn{flex:none;min-width:30px;height:30px;border-radius:5px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;
+  font-family:var(--f-disp);font-size:15px;font-weight:700;padding:0 5px}
+@media(prefers-color-scheme:dark){.bn{background:var(--yel);color:var(--ink)}}
+.bm{flex:1;min-width:0;font-size:14px;word-break:break-word}
+.bq{text-align:right;white-space:nowrap}
+.bq b{display:block;font-family:var(--f-disp);font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+.bq small{color:var(--mut)}
+.bq button{border:0;background:none;font-size:20px;padding:4px 8px}
+.stp{display:flex;gap:8px;margin-top:4px}
+.stp button{flex:none;width:58px;height:58px;border:0;border-radius:8px;background:var(--b-pri);color:var(--b-pri-tx);font-family:var(--f-disp);font-size:34px;font-weight:700}
+.stp button:active{transform:scale(.96)}
+.stp input{height:58px;text-align:center;font-family:var(--f-disp);font-size:32px;font-weight:700}
+.qk{display:flex;gap:6px;margin-top:8px}
+.qk button{flex:1;min-height:44px;border:1.5px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font-family:var(--f-disp);font-size:19px;font-weight:700}
+.info{margin-top:10px;padding:10px 12px;border-radius:6px;background:var(--bg);border:1px dashed var(--mut);font-size:14px}
+
+/* ---------- 14. Login = etiqueta branca sobre fundo escuro ---------- */
+#login{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:22px;overflow-y:auto;
+  background:var(--ink);border-top:12px solid var(--yel)}
+#login.hide{display:none}
+#login .box{--card:#fff;--tx:#141a20;--bg:#f1f3f5;--bd:#c5ccd3;--mut:#55616d;--pri:#1d5fa8;--b-pri:#141a20;--b-pri-tx:#fff;--warn:#c2410c;
+  width:100%;max-width:380px;background:#fff;color:#141a20;border-radius:12px;padding:0 0 18px;text-align:left;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#login .box::before{content:"Almoxarifado";display:block;padding:12px 20px;background:#141a20;color:#fff;font-family:var(--f-disp);font-size:30px;font-weight:700}
+#login .box h2{display:none}
+#login .box img{display:block;height:74px;margin:22px auto 14px}
+#login #lgLoad,#login form{padding:0 22px}
+#login #lgLoad{text-align:center;padding-bottom:10px}
+#lgErr{min-height:22px;margin:10px 0;color:#c4221d;font-size:14px;font-weight:700}
+#login a{color:var(--pri);font-size:15px;font-weight:600;cursor:pointer;text-decoration:underline}
+#login .box::after{content:"";display:block;height:46px;margin:20px 22px 0;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 236 40%22 preserveAspectRatio=%22none%22%3E%3Cg fill=%22%23141a20%22%3E%3Crect x=%220.0%22 y=%220%22 width=%222.5%22 height=%2240%22/%3E%3Crect x=%224.0%22 y=%220%22 width=%223.5%22 height=%2240%22/%3E%3Crect x=%2211.0%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%2214.0%22 y=%220%22 width=%225%22 height=%2240%22/%3E%3Crect x=%2220.5%22 y=%220%22 width=%222.5%22 height=%2240%22/%3E%3Crect x=%2226.5%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%2231.5%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%2234.5%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%2238.5%22 y=%220%22 width=%223.5%22 height=%2240%22/%3E%3Crect x=%2243.5%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%2246.5%22 y=%220%22 width=%225%22 height=%2240%22/%3E%3Crect x=%2254.0%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%2259.0%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%2262.0%22 y=%220%22 width=%225%22 height=%2240%22/%3E%3Crect x=%2268.5%22 y=%220%22 width=%225%22 height=%2240%22/%3E%3Crect x=%2277.0%22 y=%220%22 width=%223.5%22 height=%2240%22/%3E%3Crect x=%2282.0%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%2285.0%22 y=%220%22 width=%225%22 height=%2240%22/%3E%3Crect x=%2291.5%22 y=%220%22 width=%222.5%22 height=%2240%22/%3E%3Crect x=%2296.5%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%22101.5%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%22106.5%22 y=%220%22 width=%222.5%22 height=%2240%22/%3E%3Crect x=%22112.5%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%22115.5%22 y=%220%22 width=%225%22 height=%2240%22/%3E%3Crect x=%22124.0%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%22128.0%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%22133.0%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%22138.0%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%22143.0%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%22147.0%22 y=%220%22 width=%225%22 height=%2240%22/%3E%3Crect x=%22154.5%22 y=%220%22 width=%222.5%22 height=%2240%22/%3E%3Crect x=%22159.5%22 y=%220%22 width=%225%22 height=%2240%22/%3E%3Crect x=%22167.0%22 y=%220%22 width=%222.5%22 height=%2240%22/%3E%3Crect x=%22172.0%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%22175.0%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%22178.0%22 y=%220%22 width=%225%22 height=%2240%22/%3E%3Crect x=%22185.5%22 y=%220%22 width=%225%22 height=%2240%22/%3E%3Crect x=%22193.0%22 y=%220%22 width=%222.5%22 height=%2240%22/%3E%3Crect x=%22199.0%22 y=%220%22 width=%223.5%22 height=%2240%22/%3E%3Crect x=%22205.0%22 y=%220%22 width=%225%22 height=%2240%22/%3E%3Crect x=%22211.5%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3Crect x=%22216.5%22 y=%220%22 width=%223.5%22 height=%2240%22/%3E%3Crect x=%22221.5%22 y=%220%22 width=%222.5%22 height=%2240%22/%3E%3Crect x=%22225.5%22 y=%220%22 width=%223.5%22 height=%2240%22/%3E%3Crect x=%22231.5%22 y=%220%22 width=%221.5%22 height=%2240%22/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat}
+
+/* ---------- 15. Impressão ---------- */
+@media print{
+  header,nav,#menu,#mback,.noprint{display:none!important}
+  body{background:#fff;color:#000}
+  main{max-width:none;padding:0}
+  .card{border:0;padding:0;margin-bottom:10px;overflow:visible}
+  .card>b:first-child{margin:0 0 8px;padding:0;background:none;color:#000;font-size:18px}
+  th{background:#e1e5e9!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* ---------- 16. Movimento reduzido ---------- */
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
